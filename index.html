@@ -662,6 +662,10 @@ ol.steps-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:
 .mrrt tr.sub td:first-child{padding-left:34px}
 .mrrt td{font-size:13px}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
+.gchip{display:inline-flex;align-items:baseline;gap:2px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap}.gchip b{font-size:12.5px}
+.qf.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:760px){.qf.g4{grid-template-columns:1fr 1fr}}
+tr.gedit td{background:var(--surface-2)}
 .goalline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-2)}
 .qf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
 .qf label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
@@ -1695,7 +1699,7 @@ function renderDrawer(first){
         <textarea id="le-text" aria-label="Resumen" style="min-height:54px">${esc(e.text||'')}</textarea>
         ${isMin?`<label class="lbl" for="le-body">Minuta completa</label><textarea id="le-body" rows="10" style="min-height:200px" ${e.bodyAsset&&D.editBody===undefined?'disabled placeholder="Cargando minuta…"':''}>${esc(bodyVal)}</textarea>`:''}
         <div class="le-row" style="justify-content:flex-start"><button class="btn primary sm" data-lsave="${esc(e.id)}">Guardar cambios</button><button class="btn ghost sm" data-lcancel="1">Cancelar</button></div></div><span></span></div>`}
-    return `<div class="e"><span class="ic ${e.sys?'sys':''} ${e.type==='Minuta'?'min':''}"></span><div><div>${e.type==='Minuta'?'<b>Minuta:</b> ':''}${esc(e.text)}</div>${e.body||e.bodyAsset?`<details class="minuta" data-asset="${esc(e.bodyAsset||'')}"><summary>Ver minuta completa${e.bodyLen>=1500?` · ${nf.format(Math.round(e.bodyLen/1000))} mil caracteres`:''}</summary><div class="mbody">${e.body?esc(e.body):'Cargando…'}</div><button class="btn ghost sm" type="button" data-copymin="${esc(e.id)}">Copiar texto</button></details>`:''}<div class="meta">${fdateY(e.d)} · ${esc(e.type)}${who(e.by)?' · '+esc(who(e.by)):''}${e.edited?' · editado '+fdateY(e.edited):''}</div></div>${e.sys||!S.canWrite?'<span></span>':`<span class="eact"><button class="x ed" data-ledit="${esc(e.id)}" aria-label="Editar registro" title="Editar">✎</button><button class="x" data-ldel="${esc(e.id)}" aria-label="Eliminar registro" title="Eliminar">×</button></span>`}</div>`}).join(''):'<div class="empty">Sin actividad registrada.</div>';
+    return `<div class="e"><span class="ic ${e.sys?'sys':''} ${e.type==='Minuta'?'min':''}"></span><div><div>${e.type==='Minuta'?'<b>Minuta:</b> ':''}${esc(e.text)}</div>${e.body||e.bodyAsset?`<details class="minuta" data-asset="${esc(e.bodyAsset||'')}"><summary>Ver minuta completa${e.bodyLen>=1500?` · ${nf.format(Math.round(e.bodyLen/1000))} mil caracteres`:''}</summary><div class="mbody">${e.body?esc(e.body):'Cargando…'}</div><button class="btn ghost sm" type="button" data-copymin="${esc(e.id)}">Copiar texto</button></details>`:''}<div class="meta">${fdateY(e.d)} · ${esc(e.type)}${e.gpot?' · '+gChip(gScore(e)):''}${who(e.by)?' · '+esc(who(e.by)):''}${e.edited?' · editado '+fdateY(e.edited):''}</div></div>${e.sys||!S.canWrite?'<span></span>':`<span class="eact"><button class="x ed" data-ledit="${esc(e.id)}" aria-label="Editar registro" title="Editar">✎</button><button class="x" data-ldel="${esc(e.id)}" aria-label="Eliminar registro" title="Eliminar">×</button></span>`}</div>`}).join(''):'<div class="empty">Sin actividad registrada.</div>';
   const nLog=log.filter(e=>!e.sys).length,nMin=log.filter(e=>e.type==='Minuta').length;
   const actSum=`${nLog} registro${nLog!==1?'s':''}${nMin?` · ${nMin} minuta${nMin>1?'s':''}`:''}`;
   const actBody=`<div class="logform">
@@ -2209,8 +2213,11 @@ function vEmbudo(){
         <label class="wide">¿Qué pasó? (opcional)<input class="input" id="qm-n" placeholder="Ej. interesado, pide propuesta por 300 ha"></label>
         <button class="btn primary" id="qm-go">Guardar reunión</button>
       </div>
-      <p class="hint" style="margin:10px 0 0">Próximo paso: que esto se llene solo desde Google Calendar y que Granola agregue la minuta.</p>
+      <h3 class="subh">Evaluación GPOT (opcional)</h3>
+      <div class="qf g4">${gSelects('qm-g')}</div>
+      <p class="hint" style="margin:10px 0 0">Puntúa de 0 a 3 cada punto. También puedes evaluarla después, en “Evaluación de reuniones”. Las reuniones de tu calendario se registran solas cuando corre la sincronización.</p>
     </section>
+    ${gpotPanel(allReal,st)}
     ${fold('em-seg','Conversión por segmento',`Tasa de cierre <b>${closeRate==null?'—':nf1.format(closeRate)+'%'}</b> · ${n} oportunidades`,`<p class="hint">Segmento según hectáreas potenciales del cliente.</p>${segT}<h3 class="subh">Por canal</h3>${chT}`,true)}
     ${fold('em-recent','Últimas reuniones',`${meets.length} en el período`,meets.length?`<div class="feed">${recent(meets)}</div>`:'<div class="empty">Sin reuniones en el período.</div>')}
     ${noMeet.length?fold('em-nomeet','Clientes abiertos sin reunión registrada',`<b>${noMeet.length}</b>`,`<p class="hint">Si ya tuviste reunión con ellos, regístrala arriba para que el embudo sea real.</p><div style="overflow-x:auto"><table class="clickable"><tbody>${noMeet.map(c=>`<tr data-open="${esc(c.id)}"><td><b>${esc(c.name)}</b></td><td><span class="stage-pill"><span class="dot" style="background:${STAGE[c.stage]?.c}"></span>${STAGE[c.stage]?.label}</span></td><td class="r num">${ha(potential(c))} ha</td></tr>`).join('')}</tbody></table></div>`):''}
@@ -2220,7 +2227,7 @@ async function quickMeeting(){
   const name=($('#qm-c')?.value||'').trim();if(!name){toast('Escribe con quién fue la reunión');$('#qm-c')?.focus();return}
   const d=$('#qm-d')?.value||todayISO();const type=$('#qm-t')?.value||'Reunión';const note=($('#qm-n')?.value||'').trim();const stg=$('#qm-s')?.value||'';
   const c=S.clients.find(x=>norm(x.name)===norm(name));
-  const entry={id:uid(),d,type,text:note||`${type} con ${name}`,by:S.me,ts:new Date().toISOString()};
+  const entry={id:uid(),d,type,text:note||`${type} con ${name}`,by:S.me,ts:new Date().toISOString()};const g=readG('qm-g');if(g==='partial'){toast('Completa los 4 puntos de la evaluación GPOT (o déjalos todos en —)');return}if(g){entry.gpot=g;entry.gpotAt=entry.ts;entry.gpotBy=S.me}
   if(!c){
     const nc={...blankClient(stg||'contactado'),name,entryDate:d,createdAt:new Date().toISOString(),createdBy:S.me,rank:-1000};
     nc.stageLog=[{s:nc.stage,d}];nc.log=[entry];
@@ -2228,8 +2235,56 @@ async function quickMeeting(){
   }
   const patch={log:[...(c.log||[]),entry],updatedAt:new Date().toISOString()};
   if(stg&&stg!==c.stage){patch.stage=stg;patch.stageLog=[...(c.stageLog||[]),{s:stg,d}];patch.log.push({id:uid(),d,type:'Etapa',text:`${STAGE[c.stage]?.label||c.stage} → ${STAGE[stg].label}`,sys:true,by:S.me})}
-  if(await safe(API.update('clients',c.id,patch),'Reunión guardada'))['qm-c','qm-n'].forEach(k=>{const el=document.getElementById(k);if(el)el.value=''});
+  if(await safe(API.update('clients',c.id,patch),'Reunión guardada'+(g?` · GPOT ${gScore(entry)}/12`:'')))['qm-c','qm-n',...GPOT.map(([k])=>'qm-g-'+k)].forEach(k=>{const el=document.getElementById(k);if(el)el.value=''});
 }
+
+
+/* ---------- Evaluación GPOT de reuniones ---------- */
+const GPOT=[['g','Objetivo','¿Cuál es la meta del cliente con BLUM?'],['p','Plan','¿Cómo lo va a lograr de forma realista?'],['o','Obstáculo','¿Qué lo frena a dar el paso?'],['t','Tiempo','¿En qué plazo quiere implementarlo?']];
+const GPOT_LVL=['0 · no lo sabemos','1 · algo vago','2 · claro','3 · claro y confirmado'];
+const gScore=e=>e&&e.gpot?GPOT.reduce((a,[k])=>a+(Number(e.gpot[k])||0),0):null;
+const gBand=v=>v==null?null:v<=4?{k:'exp',l:'Explorar / nutrir',c:'var(--bad)',bg:'var(--bad-soft)'}:v<=8?{k:'cal',l:'Calificado',c:'var(--warn)',bg:'var(--warn-soft)'}:{k:'cer',l:'Listo para cerrar',c:'var(--ok)',bg:'var(--ok-soft)'};
+const gChip=(v,sm)=>{const b=gBand(v);return b?`<span class="gchip" style="background:${b.bg};color:${b.c}" title="GPOT ${v}/12 · ${b.l}">${sm?'':'GPOT '}<b class="num">${v}</b>/12</span>`:''};
+function gHist(c){return (c.log||[]).filter(e=>!e.sys&&MEET_T.includes(e.type)&&e.d&&e.gpot).sort((a,b)=>a.d.localeCompare(b.d))}
+function gLast(c){const h=gHist(c);return h.length?gScore(h[h.length-1]):null}
+const gSelects=(pre,val)=>GPOT.map(([k,l,q])=>`<label title="${esc(q)}">${l}<select class="input" id="${pre}-${k}"><option value="">—</option>${[0,1,2,3].map(n=>`<option value="${n}" ${val&&String(val[k])===String(n)?'selected':''}>${GPOT_LVL[n]}</option>`).join('')}</select></label>`).join('');
+function readG(pre){const g={};let n=0;for(const [k] of GPOT){const v=document.getElementById(pre+'-'+k)?.value;if(v!==''&&v!=null){g[k]=Number(v);n++}}return n===0?null:n<GPOT.length?'partial':g}
+function gpotPanel(allReal,st){
+  const meets=meetingsOf(allReal,st);const ev=meets.filter(m=>m.e.gpot);const sc=ev.map(m=>gScore(m.e));
+  const avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
+  const bands={exp:0,cal:0,cer:0};sc.forEach(v=>bands[gBand(v).k]++);const mxb=Math.max(1,...Object.values(bands));
+  /* avance entre reuniones del mismo cliente */
+  let up=0,pairs=0;
+  const rows=allReal.filter(c=>!c.lost&&!CLOSED_ST.includes(c.stage)).map(c=>{const h=gHist(c);if(!h.length)return null;const last=h[h.length-1],prev=h[h.length-2];const v=gScore(last),pv=prev?gScore(prev):null;if(pv!=null){pairs++;if(v-pv>=1)up++}
+    const first=(c.log||[]).filter(e=>!e.sys&&MEET_T.includes(e.type)&&e.d).map(e=>e.d).sort()[0];const days=first?Math.round(dd(first,todayISO())):null;
+    return {c,v,pv,n:h.length,last,days,stale:v<=4&&days!=null&&days>90}}).filter(Boolean).sort((a,b)=>b.v-a.v);
+  const pend=meets.filter(m=>!m.e.gpot).slice(-12).reverse();
+  const evRow=({c,e})=>S.gEval===c.id+'|'+e.id?`<tr class="gedit"><td colspan="4"><div style="font-size:12.5px;margin-bottom:8px"><b>${esc(c.name)}</b> · ${fdateY(e.d)} · ${esc(e.text||'')}</div><div class="qf g4">${gSelects('ge',e.gpot)}</div><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn primary sm" data-gsave="${esc(c.id+'|'+e.id)}">Guardar evaluación</button><button class="btn ghost sm" data-gcancel="1">Cancelar</button><span class="hint" style="margin:0">0–4 explorar · 5–8 calificado · 9–12 listo para cerrar</span></div></td></tr>`
+    :`<tr><td class="num" style="white-space:nowrap">${fdateY(e.d)}</td><td><b data-open="${esc(c.id)}" style="cursor:pointer">${esc(c.name)}</b><div style="font-size:12px;color:var(--muted)">${esc(e.text||'')}</div></td><td>${e.gpot?gChip(gScore(e)):'<span class="fu nodate">Sin evaluar</span>'}</td><td class="r"><button class="btn sm" data-geval="${esc(c.id+'|'+e.id)}">${e.gpot?'Editar':'Evaluar'}</button></td></tr>`;
+  const body=`<p class="hint">Después de cada reunión de venta se puntúa de 0 a 3: <b>Objetivo</b> (meta del cliente), <b>Plan</b> (cómo lo logrará), <b>Obstáculo</b> (qué lo frena) y <b>Tiempo</b> (plazo). Máximo 12. 0–4: explorar, nutrir o reagendar (máx. 90 días antes de darlo por perdido) · 5–8: calificado, segunda reunión con propuesta concreta · 9–12: listo para cerrar. Meta: subir al menos 1–2 puntos por reunión.</p>
+    <div class="kpis" style="margin-bottom:14px">
+      <div class="kpi"><div class="l">Reuniones evaluadas</div><div class="v num">${ev.length}<small>de ${meets.length}</small></div><div class="d">${meets.length?nf.format(ev.length/meets.length*100)+'% de las reuniones de venta':'sin reuniones en el período'}</div></div>
+      <div class="kpi"><div class="l">Puntaje promedio</div><div class="v num">${avg==null?'—':nf1.format(avg)}<small>/ 12</small></div><div class="d">${avg==null?'aún sin evaluaciones':gBand(Math.round(avg)).l}</div></div>
+      <div class="kpi"><div class="l">Subieron 1+ punto</div><div class="v num">${pairs?nf.format(up/pairs*100)+'%':'—'}</div><div class="d">${pairs?`${up} de ${pairs} clientes con 2+ reuniones evaluadas`:'se mide desde la 2ª reunión evaluada'}</div></div>
+      <div class="kpi"><div class="l">Estancados</div><div class="v num">${rows.filter(r=>r.stale).length}</div><div class="d">en 0–4 con más de 90 días desde la 1ª reunión</div></div>
+    </div>
+    <div class="grid2" style="gap:16px">
+      <div><h3 class="subh" style="margin-top:0">Distribución de puntajes</h3>${[['exp','0–4 · Explorar / nutrir','var(--bad)'],['cal','5–8 · Calificado','var(--warn)'],['cer','9–12 · Listo para cerrar','var(--ok)']].map(([k,l,c])=>`<div class="lrow"><span>${l}</span><b class="num">${bands[k]}</b><div class="lbar"><i style="width:${bands[k]/mxb*100}%;background:${c}"></i></div></div>`).join('')}
+        <h3 class="subh">Reuniones recientes por evaluar</h3>${pend.length?`<div style="overflow-x:auto"><table class="simple"><tbody>${pend.map(evRow).join('')}</tbody></table></div>`:'<div class="empty">Todas las reuniones del período están evaluadas.</div>'}</div>
+      <div><h3 class="subh" style="margin-top:0">Último puntaje por cliente</h3>${rows.length?`<div style="overflow-x:auto"><table class="clickable"><thead><tr><th>Cliente</th><th>GPOT</th><th class="r">Cambio</th><th class="r">Reun.</th></tr></thead><tbody>${rows.map(r=>`<tr data-open="${esc(r.c.id)}"><td><b>${esc(r.c.name)}</b><div style="font-size:11.5px;color:var(--muted)">${STAGE[r.c.stage]?.label||''}${r.stale?' · <span style="color:var(--bad)">más de 90 días en 0–4: retomar o dar por perdido</span>':''}</div></td><td>${gChip(r.v,true)}</td><td class="r num">${r.pv==null?'—':r.v-r.pv>0?`<span class="pos">▲ ${r.v-r.pv}</span>`:r.v-r.pv<0?`<span class="neg">▼ ${r.pv-r.v}</span>`:'='}</td><td class="r num">${r.n}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Cuando evalúes reuniones, aquí verás cómo avanza cada cliente.</div>'}</div>
+    </div>`;
+  return fold('em-gpot','Evaluación de reuniones (GPOT)',`${ev.length} evaluada${ev.length!==1?'s':''} · promedio <b>${avg==null?'—':nf1.format(avg)}</b>/12`,body,true);
+}
+async function saveGpot(key){
+  const [cid,eid]=key.split('|');const c=S.clients.find(x=>x.id===cid);if(!c)return;const g=readG('ge');if(!g||g==='partial'){toast('Completa los 4 puntos: Objetivo, Plan, Obstáculo y Tiempo');return}
+  const log=(c.log||[]).map(e=>e.id===eid?{...e,gpot:g,gpotAt:new Date().toISOString(),gpotBy:S.me}:e);
+  S.gEval=null;await safe(API.update('clients',cid,{log,updatedAt:new Date().toISOString()}),`Evaluación guardada · ${gScore({gpot:g})}/12`);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
+  if(ds.geval){S.gEval=ds.geval;render();return}
+  if(ds.gcancel){S.gEval=null;render();return}
+  if(ds.gsave){saveGpot(ds.gsave);return}
+});
 
 /* ---------- Cierre ---------- */
 const LOSS_GROUPS=[{l:'Sin urgencia',d:'No respondió o no es prioridad: faltó dolor o un champion',r:['Sin respuesta','No es prioridad / sin presupuesto'],c:'var(--bad)'},{l:'Producto o precio',d:'Precio, otra solución o no calza con su campo',r:['Precio','Eligió otra solución','No califica (superficie o cultivo)'],c:'var(--warn)'}];
@@ -2259,7 +2314,7 @@ function vCierre(){
     const h=histOf(c);const since=h.length&&h[h.length-1].s===c.stage?h[h.length-1].d:entryOf(c);const dd2=since?Math.round(dd(since,todayISO())):null;const na=c.nextAction;
     const act=lostId===c.id?`<div class="qlost"><select class="input" id="ql-r"><option value="">Motivo…</option>${LOST_REASONS.filter(x=>x!==CHURN).map(r=>`<option>${esc(r)}</option>`).join('')}</select><button class="btn sm danger" data-qlok="${esc(c.id)}">Confirmar</button><button class="btn sm ghost" data-qlx="1">Cancelar</button></div>`
       :`<div class="qbtns"><button class="btn sm won" data-qwon="${esc(c.id)}">Ganado</button><button class="btn sm ghost" data-qlost="${esc(c.id)}">Perdido</button></div>`;
-    return `<tr><td data-open="${esc(c.id)}" style="cursor:pointer"><b>${esc(c.name)}</b><div style="font-size:12px;color:var(--muted)">${na&&na.text?esc(na.text)+(na.date?' · '+fdate(na.date):''):'Sin próxima acción'}</div></td><td><span class="stage-pill"><span class="dot" style="background:${STAGE[c.stage].c}"></span>${STAGE[c.stage].label}</span></td><td class="r num">${ha(potential(c))}</td><td class="r num">${STAGE[c.stage].p}%</td><td class="r num"><b>${ha(pipe(c)*STAGE[c.stage].p/100)}</b></td><td class="r num ${dd2!=null&&dd2>45?'neg':''}">${dd2==null?'—':dd2+' d'}</td><td class="r">${act}</td></tr>`}).join('');
+    return `<tr><td data-open="${esc(c.id)}" style="cursor:pointer"><b>${esc(c.name)}</b><div style="font-size:12px;color:var(--muted)">${na&&na.text?esc(na.text)+(na.date?' · '+fdate(na.date):''):'Sin próxima acción'}</div></td><td><span class="stage-pill"><span class="dot" style="background:${STAGE[c.stage].c}"></span>${STAGE[c.stage].label}</span></td><td class="r num">${ha(potential(c))}</td><td class="r num">${STAGE[c.stage].p}%</td><td class="r num"><b>${ha(pipe(c)*STAGE[c.stage].p/100)}</b></td><td>${gLast(c)!=null?gChip(gLast(c),true):'<span style="color:var(--muted);font-size:12px">—</span>'}</td><td class="r num ${dd2!=null&&dd2>45?'neg':''}">${dd2==null?'—':dd2+' d'}</td><td class="r">${act}</td></tr>`}).join('');
   const recentRes=[...won.map(c=>({c,d:wonAt(c),k:'Ganado'})),...lost.map(c=>({c,d:c.lostAt,k:'Perdido'}))].sort((a,b)=>(b.d||'').localeCompare(a.d||'')).slice(0,12);
   return header('Cierre','Cómo vamos cerrando: ganados, perdidos, por qué perdemos y qué está por cerrarse.',periodSeg())+filterBar({stage:false})+`
   <div class="kpis">
@@ -2275,7 +2330,7 @@ function vCierre(){
   </div>
   <div class="stack" style="margin-top:14px">
     <section class="panel"><h2>Por cerrar</h2><p class="hint">Marca el resultado con un clic. “Ganado” lo pasa a Contrato; “Perdido” pide el motivo. Rojo: más de 45 días en su etapa.</p>
-      ${rowsP?`<div style="overflow-x:auto"><table class="pclose"><thead><tr><th>Cliente</th><th>Etapa</th><th class="r">Ha pot.</th><th class="r">Prob.</th><th class="r">Ha pond.</th><th class="r">En etapa</th><th></th></tr></thead><tbody>${rowsP}</tbody></table></div>`:'<div class="empty">No hay clientes en etapas finales.</div>'}</section>
+      ${rowsP?`<div style="overflow-x:auto"><table class="pclose"><thead><tr><th>Cliente</th><th>Etapa</th><th class="r">Ha pot.</th><th class="r">Prob.</th><th class="r">Ha pond.</th><th>GPOT</th><th class="r">En etapa</th><th></th></tr></thead><tbody>${rowsP}</tbody></table></div>`:'<div class="empty">No hay clientes en etapas finales.</div>'}</section>
     ${fold('ci-recent','Resultados recientes',`${won.length} ganados · ${lost.length} perdidos`,recentRes.length?`<div style="overflow-x:auto"><table class="clickable"><tbody>${recentRes.map(r=>`<tr data-open="${esc(r.c.id)}"><td><b>${esc(r.c.name)}</b></td><td><span class="fu ${r.k==='Ganado'?'later':'overdue'}">${r.k}${r.k==='Perdido'&&r.c.lostReason?' · '+esc(r.c.lostReason):''}</span></td><td class="num">${r.d?fdateY(r.d):'—'}</td><td class="r num">${ha(r.k==='Ganado'?closed(r.c):potential(r.c))} ha</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Sin resultados en el período.</div>')}
   </div>`;
 }
