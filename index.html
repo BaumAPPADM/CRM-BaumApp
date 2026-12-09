@@ -2262,7 +2262,7 @@ const gBand=v=>v==null?null:v<=4?{k:'exp',l:'Explorar',st:'Nutrición',days:90,a
 const gChip=(v,sm)=>{const b=gBand(v);return b?`<span class="gchip" style="background:${b.bg};color:${b.c}" title="GPOT ${v}/12 · ${b.l} · prob. ${gProb(v)}%">${sm?'':'GPOT '}<b class="num">${v}</b>/12</span>`:''};
 const gDetail=e=>e&&e.gpot?GPOT.map(([k,l])=>`<b>${l[0]} ${e.gpot[k]??0}</b>${e.gpot.c&&e.gpot.c[k]?` · ${esc(e.gpot.c[k])}`:''}`).join('<br>'):'';
 const gLow=g=>{let best=null;for(const k of ['t','o','p','g']){const v=Number(g[k])||0;if(best==null||v<best.v)best={k,v}}const L={g:'G · Objetivo',p:'P · Plan',o:'O · Obstáculo',t:'T · Tiempo'};return best?L[best.k]:''};
-function gHist(c){return (c.log||[]).filter(e=>!e.sys&&MEET_T.includes(e.type)&&e.d&&e.gpot).sort((a,b)=>a.d.localeCompare(b.d))}
+function gHist(c){return (c.log||[]).filter(e=>!e.sys&&e.d&&e.gpot).sort((a,b)=>a.d.localeCompare(b.d))}
 function gLastE(c){const h=gHist(c);return h.length?h[h.length-1]:null}
 function gLast(c){const e=gLastE(c);return e?gScore(e):null}
 const gSelects=(pre,val)=>GPOT.map(([k,l,q])=>`<div class="gsel"><label title="${esc(q)}">${l}<span class="gq">${esc(q)}</span><select class="input" id="${pre}-${k}"><option value="">—</option>${[0,1,2,3].map(n=>`<option value="${n}" ${val&&String(val[k])===String(n)?'selected':''}>${n} · ${esc(GPOT_CRIT[k][n])}</option>`).join('')}</select></label><input class="input" id="${pre}-${k}c" placeholder="Frase del cliente que lo justifica" value="${esc(val&&val.c&&val.c[k]||'')}"></div>`).join('');
