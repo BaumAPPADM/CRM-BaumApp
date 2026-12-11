@@ -671,6 +671,9 @@ tr.gedit td{background:var(--surface-2)}
 .sug{display:inline-block;font-size:10.5px;font-weight:600;color:var(--partner);background:var(--partner-soft);border-radius:99px;padding:0 7px;margin-top:3px}
 .warnc{color:var(--warn)}
 table.gfocus td{vertical-align:top}
+.gdot{display:inline-block;min-width:20px;padding:1px 0;border-radius:6px;text-align:center;font-size:12px;font-weight:600}.gdot.g0{background:var(--bad-soft);color:var(--bad)}.gdot.g1{background:var(--warn-soft);color:var(--warn)}.gdot.g2{background:var(--ok-soft);color:var(--ok)}.gdot.g3{background:var(--ok);color:#fff}
+table.gtl td.c,table.gtl th.c{text-align:center}tr.gcm td{border-top:0;padding-top:0}
+.gsug{margin-top:8px;font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--warn-soft)}.gsug.ok{background:var(--ok-soft)}
 .goalline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-2)}
 .qf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
 .qf label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
@@ -1637,7 +1640,7 @@ async function runImport(){
 /* ============ Ficha del cliente (drawer) ============ */
 function blankClient(stage){return{entryDate:todayISO(),stageLog:[],name:'',channel:'directo',via:null,stage:stage||'prospecto',lost:false,country:'Chile',region:'',crop:'',contact:'',email:'',phone:'',owner:'',haClosed:0,haPotential:0,price:null,startDate:'',nextAction:null,log:[],notes:''}}
 function openDrawer(id,opts={}){
-  if(id){const c=S.clients.find(x=>x.id===id);if(!c)return;S.drawer={id,draft:JSON.parse(JSON.stringify(c)),focus:opts.focus||null,confirmDel:false,open:new Set(['canal','fu'])}}
+  if(id){const c=S.clients.find(x=>x.id===id);if(!c)return;S.drawer={id,draft:JSON.parse(JSON.stringify(c)),focus:opts.focus||null,confirmDel:false,open:new Set(['canal','fu',...(gHist(c).length?['gpot']:[])])}}
   else S.drawer={id:null,draft:blankClient(opts.stage),focus:null,confirmDel:false,open:new Set(['canal','fu','datos'])};
   const d=S.drawer.draft;d.actions=actionsOf(d).map(a=>({...a,id:a.id||uid()}));
   if(!id&&!d.actions.length)d.actions.push({id:uid(),cat:'Tarea',text:'',date:''});
@@ -1675,6 +1678,19 @@ function renderDrawer(first){
         <div class="f"><label for="d-start">Inicio de servicio</label><input class="input" id="d-start" type="date" value="${esc(c.startDate||'')}" ${ro}></div>
       </div>
       <div class="calc" id="d-calc"></div>`;
+  // 1b. Avance GPOT reunión a reunión
+  const gh=D.id?gHist(S.clients.find(x=>x.id===D.id)||c):[];
+  const GST={exp:'contactado',cal:'demo',cer:'propuesta',won:'contrato'};
+  let gpotSum='Sin reuniones evaluadas',gpotBody='<div class="empty" style="padding:2px 0">Cuando evalúes una reunión con GPOT, aquí verás cómo avanza el cliente reunión a reunión.</div>';
+  if(gh.length){const last=gh[gh.length-1],lv=gScore(last),lb=gBand(lv),sug=GST[lb.k],ci=STAGE[c.stage]?.i??0,si=STAGE[sug].i;
+    const first=gScore(gh[0]);
+    gpotSum=`${gChip(lv,true)} ${lb.l} · prob. ${gProb(lv)}%${gh.length>1?` · ${lv-first>=0?'▲':'▼'} ${Math.abs(lv-first)} desde la 1ª`:''}`;
+    const dot=v=>`<span class="gdot g${v}">${v}</span>`;
+    const rows=gh.map((e,i)=>{const v=gScore(e),pv=i?gScore(gh[i-1]):null;return `<tr><td class="num" style="white-space:nowrap">${fdateY(e.d)}</td>${GPOT.map(([k])=>`<td class="c">${dot(Number(e.gpot[k])||0)}</td>`).join('')}<td class="r num"><b>${v}</b></td><td class="r num">${pv==null?'':v>pv?`<span class="pos">▲${v-pv}</span>`:v<pv?`<span class="neg">▼${pv-v}</span>`:'='}</td><td style="font-size:11.5px;color:var(--muted)">${e.gpotBy==='auto'?'propuesta':'confirmada'}</td></tr>${e.gpot.c&&Object.keys(e.gpot.c).length?`<tr class="gcm"><td></td><td colspan="7">${gDetail(e)}</td></tr>`:''}`}).join('');
+    const stageMsg=c.lost||CLOSED_ST.includes(c.stage)?'':sug===c.stage?`<div class="gsug ok">La etapa del CRM (${esc(STAGE[c.stage].label)}) coincide con el último GPOT.</div>`
+      :`<div class="gsug">Según el último GPOT (${lv}/12 · ${lb.l}) la etapa sería <b>${esc(STAGE[sug].label)}</b>; hoy está en ${esc(STAGE[c.stage]?.label||'')}.${si<ci?' El GPOT va más atrás que la etapa: falta resolver '+gLow(last)+'.':''} ${S.canWrite?`<button class="btn sm" data-dstage="${sug}">Mover a ${esc(STAGE[sug].label)}</button> <span style="font-size:11.5px;color:var(--muted)">(se aplica al guardar)</span>`:''}</div>`;
+    gpotBody=`<div style="overflow-x:auto"><table class="simple gtl"><thead><tr><th>Reunión</th><th class="c">G</th><th class="c">P</th><th class="c">O</th><th class="c">T</th><th class="r">Total</th><th class="r">Cambio</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div style="font-size:12.5px;margin-top:8px">Foco de la próxima reunión: <b>${gLow(last)}</b> · ${esc(lb.act)}</div>${stageMsg}`;}
   // 2. Historial
   const histBody=`<div class="fg"><div class="f"><label for="d-entry">Fecha de ingreso al pipeline</label><input class="input" type="date" id="d-entry" value="${esc(entryOf(c)||'')}" ${ro}><span class="help">Se usa para medir el ciclo de ventas</span></div></div>
       ${D.id?`<div class="hist">${(c.stageLog||[]).length?(c.stageLog||[]).map((h,i)=>`<div class="hrow"><span class="stage-pill"><span class="dot" style="background:${STAGE[h.s]?.c||'var(--muted)'}"></span>${esc(STAGE[h.s]?.label||h.s)}</span><input class="input" type="date" data-hdate="${i}" value="${esc(h.d||'')}" aria-label="Fecha" ${ro}>${S.canWrite?`<button class="x" data-hdel="${i}" aria-label="Quitar">×</button>`:''}</div>`).join(''):'<div class="empty">Sin cambios de etapa registrados. Se registran solos al mover el cliente.</div>'}</div>
@@ -1739,6 +1755,7 @@ function renderDrawer(first){
   <div class="dr-b">
     ${c.review&&D.id?`<div class="sec" style="border-color:var(--bad);background:var(--bad-soft)"><h4 style="color:var(--bad)">Por revisar</h4><div style="font-size:13px">${esc(c.review)}</div><div style="font-size:12px;color:var(--ink-2)">Revisa nombre, hectáreas, etapa e historial. Borra con × las actividades que no correspondan.</div><div><button class="btn sm" id="d-reviewed" ${ro}>✓ Está correcto, marcar como revisado</button></div></div>`:''}
     ${sec('canal','Tipo, canal y hectáreas',canalSum,canalBody)}
+    ${D.id?sec('gpot','Avance GPOT',gpotSum,gpotBody):''}
     ${sec('hist','Historial en el pipeline',histSum,histBody)}
     ${sec('docs','Documentos',docs.length?docs.length+' documento'+(docs.length>1?'s':''):'Sin documentos',docsBody)}
     ${sec('fu','Seguimiento',fuSum,fuBody)}
@@ -2260,7 +2277,7 @@ const gBand=v=>v==null?null:v<=4?{k:'exp',l:'Explorar',st:'Nutrición',days:90,a
   :v<=11?{k:'cer',l:'Listo para cerrar',st:'Propuesta',days:10,act:'Propuesta en 24 h y WhatsApp a las 48 h',c:'var(--ok)',bg:'var(--ok-soft)'}
   :{k:'won',l:'Cerrado',st:'Ganado',days:7,act:'Firma y agendar el levantamiento',c:'#fff',bg:'var(--ok)'};
 const gChip=(v,sm)=>{const b=gBand(v);return b?`<span class="gchip" style="background:${b.bg};color:${b.c}" title="GPOT ${v}/12 · ${b.l} · prob. ${gProb(v)}%">${sm?'':'GPOT '}<b class="num">${v}</b>/12</span>`:''};
-const gDetail=e=>e&&e.gpot?GPOT.map(([k,l])=>`<b>${l[0]} ${e.gpot[k]??0}</b>${e.gpot.c&&e.gpot.c[k]?` · ${esc(e.gpot.c[k])}`:''}`).join('<br>'):'';
+const gDetail=e=>e&&e.gpot?GPOT.map(([k,l])=>`<b>${k.toUpperCase()} ${e.gpot[k]??0}</b>${e.gpot.c&&e.gpot.c[k]?` · ${esc(e.gpot.c[k])}`:''}`).join('<br>'):'';
 const gLow=g=>{let best=null;for(const k of ['t','o','p','g']){const v=Number(g[k])||0;if(best==null||v<best.v)best={k,v}}const L={g:'G · Objetivo',p:'P · Plan',o:'O · Obstáculo',t:'T · Tiempo'};return best?L[best.k]:''};
 function gHist(c){return (c.log||[]).filter(e=>!e.sys&&e.d&&e.gpot).sort((a,b)=>a.d.localeCompare(b.d))}
 function gLastE(c){const h=gHist(c);return h.length?h[h.length-1]:null}
